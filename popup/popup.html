@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Summora Pro</title>
+  <link rel="stylesheet" href="popup.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+</head>
+<body class="layout-popup">
+  <div class="container">
+    <div class="ambient-bg" aria-hidden="true"></div>
+
+    <header class="glass-header">
+      <div class="logo">
+        <img src="../assets/icons/icon48.png" alt="Summora Pro Logo">
+        <div class="logo-text">
+          <h1>Summora Pro</h1>
+          <span class="logo-tagline">AI reading assistant</span>
+        </div>
+      </div>
+    </header>
+
+    <nav class="nav-segmented glass-nav" role="tablist" aria-label="Main navigation">
+      <button class="nav-segment active" data-tab="summary" role="tab" aria-selected="true" title="Summary">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>Summary</span>
+      </button>
+      <button class="nav-segment" data-tab="favorites" role="tab" aria-selected="false" title="Favorites">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Favorites</span>
+      </button>
+      <button class="nav-segment" data-tab="history" role="tab" aria-selected="false" title="History">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span>History</span>
+      </button>
+      <button class="nav-segment" data-tab="settings" role="tab" aria-selected="false" title="Settings">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+
+    <main>
+      <!-- Summary Tab -->
+      <div class="tab-content active" id="summary-tab" role="tabpanel">
+        <div class="onboarding-card hidden" id="onboarding-card">
+          <div class="onboarding-glow" aria-hidden="true"></div>
+          <div class="onboarding-icon">
+            <img src="../assets/icons/icon48.png" alt="">
+          </div>
+          <h2 class="onboarding-title">Welcome to Summora Pro</h2>
+          <p class="onboarding-subtitle">Summarize any article in seconds with your own AI provider. Your keys stay on your device.</p>
+          <ol class="onboarding-steps">
+            <li>
+              <span class="step-num">1</span>
+              <span>Choose OpenAI or Anthropic in Settings</span>
+            </li>
+            <li>
+              <span class="step-num">2</span>
+              <span>Paste your API key, stored locally only</span>
+            </li>
+            <li>
+              <span class="step-num">3</span>
+              <span>Open any article and we summarize automatically</span>
+            </li>
+          </ol>
+          <button type="button" class="onboarding-cta" id="onboarding-cta">Connect your AI provider</button>
+          <p class="onboarding-footnote">Takes about 30 seconds to set up</p>
+        </div>
+
+        <div class="loading-container hidden">
+          <div class="loading-orb">
+            <div class="loading-orb-ring"></div>
+            <div class="loading-orb-core"></div>
+          </div>
+          <p class="loading-text">Summarizing article…</p>
+          <div class="loading-shimmer">
+            <div class="shimmer-line"></div>
+            <div class="shimmer-line short"></div>
+            <div class="shimmer-line medium"></div>
+          </div>
+        </div>
+
+        <div class="summary-container">
+          <div class="summary-header glass-panel">
+            <h2 class="article-title">Article Title</h2>
+            <div class="summary-actions glass-toolbar">
+              <button class="action-btn favorite-btn" title="Add to favorites" aria-label="Add to favorites"></button>
+              <button class="action-btn copy-btn" title="Copy to clipboard" aria-label="Copy to clipboard"></button>
+              <button class="action-btn toggle-view-btn" title="Toggle summary view" aria-label="Toggle summary view"></button>
+            </div>
+          </div>
+          <div class="time-saved glass-badge">
+            <div class="time-saved-row">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>Time saved: <strong>0 min</strong></span>
+            </div>
+            <span class="time-saved-breakdown hidden" id="time-saved-breakdown"></span>
+          </div>
+          <div class="summary-content glass-panel-content">
+            <p class="placeholder">Automatically generating summary…</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Favorites Tab -->
+      <div class="tab-content" id="favorites-tab" role="tabpanel">
+        <div class="section-header glass-panel-flat">
+          <h2>Your Favorite Summaries</h2>
+        </div>
+        <div class="list-container">
+          <div class="empty-state hidden">
+            <svg class="icon empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <p>No favorites yet</p>
+            <span class="empty-hint">Save summaries you want to revisit</span>
+          </div>
+          <ul class="summary-list favorites-list"></ul>
+        </div>
+      </div>
+
+      <!-- History Tab -->
+      <div class="tab-content" id="history-tab" role="tabpanel">
+        <div class="section-header glass-panel-flat">
+          <h2>Recently Summarized</h2>
+          <button class="clear-history-btn">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            Clear
+          </button>
+        </div>
+        <div class="list-container">
+          <div class="empty-state hidden">
+            <svg class="icon empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <p>No history yet</p>
+            <span class="empty-hint">Summaries appear here automatically</span>
+          </div>
+          <ul class="summary-list history-list"></ul>
+        </div>
+      </div>
+
+      <!-- Settings Tab -->
+      <div class="tab-content" id="settings-tab" role="tabpanel">
+        <div class="section-header glass-panel-flat">
+          <h2>Settings</h2>
+        </div>
+        <div class="settings-container settings-scroll">
+          <section class="settings-section glass-panel">
+            <h3 class="settings-section-title">AI Provider</h3>
+            <div class="setting-group">
+              <label for="api-provider">Provider</label>
+              <select id="api-provider" class="setting-input">
+                <option value="anthropic">Anthropic</option>
+                <option value="openai">OpenAI</option>
+              </select>
+            </div>
+          </section>
+
+          <section class="setting-group openai-settings settings-section glass-panel">
+            <h3 class="settings-section-title">OpenAI</h3>
+            <label for="openai-api-key">API Key</label>
+            <div class="input-with-toggle">
+              <input type="password" id="openai-api-key" class="setting-input" placeholder="sk-…" autocomplete="off">
+              <button type="button" class="toggle-key-btn" data-target="openai-api-key" aria-label="Show API key">
+                <svg class="icon icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <label for="openai-model">Model</label>
+            <select id="openai-model" class="setting-input">
+              <option value="gpt-5.5">GPT-5.5 (Flagship)</option>
+              <option value="gpt-5.4">GPT-5.4 (Balanced)</option>
+              <option value="gpt-5.4-mini">GPT-5.4 Mini (Fast)</option>
+            </select>
+          </section>
+
+          <section class="setting-group anthropic-settings hidden settings-section glass-panel">
+            <h3 class="settings-section-title">Anthropic</h3>
+            <label for="anthropic-api-key">API Key</label>
+            <div class="input-with-toggle">
+              <input type="password" id="anthropic-api-key" class="setting-input" placeholder="sk-ant-…" autocomplete="off">
+              <button type="button" class="toggle-key-btn" data-target="anthropic-api-key" aria-label="Show API key">
+                <svg class="icon icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <label for="anthropic-model">Model</label>
+            <select id="anthropic-model" class="setting-input">
+              <option value="claude-opus-4-7">Claude Opus 4.7 (Most capable)</option>
+              <option value="claude-sonnet-4-6">Claude Sonnet 4.6 (Balanced)</option>
+              <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 (Fast)</option>
+            </select>
+          </section>
+
+          <section class="settings-section glass-panel">
+            <h3 class="settings-section-title">Output</h3>
+            <div class="setting-group">
+              <label for="summary-length">Summary Length</label>
+              <select id="summary-length" class="setting-input">
+                <option value="short">Short</option>
+                <option value="medium" selected>Medium</option>
+                <option value="long">Long</option>
+              </select>
+            </div>
+            <div class="setting-group">
+              <label for="summary-type">Summary Type</label>
+              <select id="summary-type" class="setting-input">
+                <option value="full">Full Summary</option>
+                <option value="takeaways">Key Takeaways Only</option>
+              </select>
+              <p class="setting-description">Traditional summary or bullet-point takeaways.</p>
+            </div>
+          </section>
+        </div>
+        <div class="settings-footer">
+          <button class="save-settings-btn">Save Settings</button>
+          <div class="settings-status"></div>
+        </div>
+      </div>
+    </main>
+
+    <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="../utils/reading-time.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
