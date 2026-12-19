@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Summora Pro",
-  "version": "2.7.2",
-  "description": "Automatically summarize web articles using AI with OpenAI or Anthropic models",
+  "version": "2.8.0",
+  "description": "Automatically summarize web articles using AI models from OpenRouter",
   "author": "Tony Fiston",
   "icons": {
     "16": "assets/icons/icon16.png",

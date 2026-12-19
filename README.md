@@ -2,20 +2,20 @@
 
 ![Summora Pro Logo](assets/icons/icon128.png)
 
-Version 2.7.2
+Version 2.8.0
 
 📋 Overview
 
-Summora Pro is a powerful Chrome extension that automatically summarizes web articles using AI. With support for both OpenAI and Anthropic models, Summora Pro helps you save time by providing concise, well-formatted summaries of any article on the web.
+Summora Pro is a powerful Chrome extension that automatically summarizes web articles using AI. With OpenRouter, Summora Pro helps you save time by providing concise, well-formatted summaries of any article on the web.
 
 ✨ Features
 
 - AI-powered summaries with one click
-- Multiple AI providers: OpenAI (GPT-5.5, GPT-5.4, GPT-5.4 Mini) and Anthropic (Claude Opus 4.7, Claude Sonnet 4.6, Claude Haiku 4.5)
+- OpenRouter access to the live model catalog, including Auto Router
 - Time saved estimate based on article vs summary word count (200 words per minute)
 - Favorites system for summaries you want to keep
 - History of recently summarized articles
-- Smart onboarding to connect your API in about 30 seconds
+- Smart onboarding to connect OpenRouter in about 30 seconds
 - Premium 2026 UI with liquid-glass design, dark mode, and SaaS-grade contrast in Summora blue
 - Customizable summary length and output type
 - Clean summary output with styled section titles, never raw markdown headers
@@ -32,15 +32,13 @@ Manual Installation (Developer Mode)
 
 ⚙️ Setup
 
-Before using Summora Pro, you'll need to set up your API credentials:
+Before using Summora Pro, you'll need to set up your OpenRouter API key:
 
 1. Click on the Summora Pro icon in your browser toolbar
 2. Go to the Settings tab
-3. Choose your preferred AI provider (OpenAI or Anthropic)
-4. Enter your API key for the selected provider
-   - For OpenAI: Get your API key from [OpenAI Platform](https://platform.openai.com/account/api-keys)
-   - For Anthropic: Get your API key from [Anthropic Console](https://console.anthropic.com/)
-5. Select your preferred model and summary length
+3. Enter your OpenRouter API key from [OpenRouter Keys](https://openrouter.ai/keys)
+4. Search and select any OpenRouter model
+5. Choose your preferred summary length
 6. Click Save Settings
 
 📝 Usage
@@ -58,16 +56,16 @@ Before using Summora Pro, you'll need to set up your API credentials:
 🔒 Privacy & Data Usage
 
 - Summora Pro only processes the content of the current webpage when you explicitly click to summarize it
-- Your API keys are stored locally in your browser and are never sent to our servers
-- Summaries are generated using your own API accounts (OpenAI or Anthropic)
+- Your API key is stored locally in your browser and is never sent to our servers
+- Summaries are generated using your own OpenRouter account
 - History and favorites are stored locally in your browser
 
 🔧 Troubleshooting
 
 If you encounter any issues:
 
-- Make sure your API key is entered correctly in the settings
-- Check that you have sufficient credits/quota on your OpenAI or Anthropic account
+- Make sure your OpenRouter API key is entered correctly in the settings
+- Check that you have sufficient credits on your OpenRouter account
 - Try refreshing the page before summarizing
 - For pages with complex layouts, the content extraction might not be perfect
 

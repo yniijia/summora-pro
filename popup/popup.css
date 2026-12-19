@@ -873,6 +873,31 @@ main {
   line-height: 1.45;
 }
 
+.setting-description-spaced {
+  margin-top: -4px;
+  margin-bottom: 12px;
+}
+
+.setting-description a {
+  color: var(--brand-600);
+  text-decoration: none;
+}
+
+.setting-description a:hover {
+  text-decoration: underline;
+}
+
+#openrouter-model {
+  min-height: 168px;
+  padding: 6px;
+  appearance: auto;
+}
+
+#openrouter-model option {
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+
 .save-settings-btn {
   width: 100%;
   padding: 12px 20px;

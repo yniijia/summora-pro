@@ -1,26 +1,9 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const OPENAI_MODELS = ['gpt-5.5', 'gpt-5.4', 'gpt-5.4-mini'];
-  const ANTHROPIC_MODELS = ['claude-opus-4-7', 'claude-sonnet-4-6', 'claude-haiku-4-5-20251001'];
-  const DEFAULT_OPENAI_MODEL = 'gpt-5.5';
-  const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-4-6';
-
-  const LEGACY_OPENAI_MAP = {
-    'gpt-4.1': 'gpt-5.5',
-    'gpt-4o': 'gpt-5.4',
-    'gpt-4-turbo': 'gpt-5.4',
-    'gpt-3.5-turbo': 'gpt-5.4-mini'
-  };
-
-  const LEGACY_ANTHROPIC_MAP = {
-    'claude-3-7-sonnet-20250219': 'claude-sonnet-4-6',
-    'claude-3-5-sonnet-20241022': 'claude-sonnet-4-6',
-    'claude-3-5-haiku-20241022': 'claude-haiku-4-5-20251001',
-    'claude-3-opus-20240229': 'claude-opus-4-7',
-    'claude-3-sonnet-20240229': 'claude-sonnet-4-6',
-    'claude-3-haiku-20240307': 'claude-haiku-4-5-20251001',
-    'claude-opus-4-6': 'claude-opus-4-7',
-    'claude-sonnet-4-5-20250929': 'claude-sonnet-4-6'
-  };
+  const EXTENSION_VERSION = '2.8.0';
+  const DEFAULT_OPENROUTER_MODEL = 'openrouter/auto';
+  const FALLBACK_OPENROUTER_MODELS = [
+    { id: 'openrouter/auto', name: 'Auto Router' }
+  ];
 
   const ICONS = {
     heart: (filled) => filled
@@ -37,9 +20,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const navSegments = document.querySelectorAll('.nav-segment');
   const tabContents = document.querySelectorAll('.tab-content');
-  const apiProviderSelect = document.getElementById('api-provider');
-  const openaiSettings = document.querySelector('.openai-settings');
-  const anthropicSettings = document.querySelector('.anthropic-settings');
+  const openrouterApiKeyInput = document.getElementById('openrouter-api-key');
+  const openrouterModelSelect = document.getElementById('openrouter-model');
+  const openrouterModelSearch = document.getElementById('openrouter-model-search');
+  const openrouterModelStatus = document.getElementById('openrouter-model-status');
   const saveSettingsBtn = document.querySelector('.save-settings-btn');
   const settingsStatus = document.querySelector('.settings-status');
   const settingsTab = document.getElementById('settings-tab');
@@ -71,6 +55,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let summarizeTimer = null;
   let streamGeneration = 0;
   let isSummarizing = false;
+  let openRouterModels = [...FALLBACK_OPENROUTER_MODELS];
+  let selectedOpenRouterModel = DEFAULT_OPENROUTER_MODEL;
 
   init();
 
@@ -93,22 +79,47 @@ document.addEventListener('DOMContentLoaded', () => {
     const activeSegment = document.querySelector('.nav-segment.active');
     if (activeSegment) currentTab = activeSegment.dataset.tab;
 
-    chrome.storage.sync.get(['apiProvider', 'openaiApiKey', 'anthropicApiKey'], (result) => {
-      if (!hasApiKey(result)) {
-        showOnboarding();
+    ensureOpenRouterWorker().then((isCurrentWorker) => {
+      if (!isCurrentWorker) {
+        showError('Reload Summora Pro in chrome://extensions so the OpenRouter update can take effect.');
         return;
       }
-      hideOnboarding();
-      if (currentTab === 'summary') {
-        requestSummarize();
-      }
+
+      chrome.storage.sync.get(['openrouterApiKey'], (result) => {
+        if (!hasApiKey(result)) {
+          showOnboarding();
+          return;
+        }
+        hideOnboarding();
+        if (currentTab === 'summary') {
+          requestSummarize();
+        }
+      });
     });
   }
 
   function hasApiKey(settings) {
-    const provider = settings.apiProvider || 'anthropic';
-    const apiKey = provider === 'openai' ? settings.openaiApiKey : settings.anthropicApiKey;
-    return Boolean(apiKey && apiKey.trim());
+    return Boolean(settings.openrouterApiKey && settings.openrouterApiKey.trim());
+  }
+
+  function isOpenRouterApiKey(apiKey) {
+    return (apiKey || '').trim().startsWith('sk-or-');
+  }
+
+  function ensureOpenRouterWorker() {
+    return new Promise((resolve) => {
+      try {
+        chrome.runtime.sendMessage({ action: 'ping' }, (response) => {
+          if (chrome.runtime.lastError || !response?.ok || response.provider !== 'openrouter' || response.version !== EXTENSION_VERSION) {
+            resolve(false);
+            return;
+          }
+          resolve(true);
+        });
+      } catch {
+        resolve(false);
+      }
+    });
   }
 
   function showOnboarding() {
@@ -125,13 +136,6 @@ document.addEventListener('DOMContentLoaded', () => {
     favoriteBtn.innerHTML = ICONS.heart(false);
     copyBtn.innerHTML = ICONS.copy;
     toggleViewBtn.innerHTML = ICONS.list;
-  }
-
-  function migrateModel(savedModel, validModels, legacyMap, defaultModel) {
-    if (!savedModel) return defaultModel;
-    if (validModels.includes(savedModel)) return savedModel;
-    if (legacyMap[savedModel]) return legacyMap[savedModel];
-    return defaultModel;
   }
 
   function formatLegacyTimeSaved(summary) {
@@ -171,8 +175,13 @@ document.addEventListener('DOMContentLoaded', () => {
       segment.addEventListener('click', () => switchTab(segment.dataset.tab));
     });
 
-    apiProviderSelect.addEventListener('change', toggleApiSettings);
     saveSettingsBtn.addEventListener('click', saveSettings);
+    openrouterModelSearch?.addEventListener('input', () => {
+      renderOpenRouterModels(openrouterModelSearch.value, selectedOpenRouterModel);
+    });
+    openrouterModelSelect?.addEventListener('change', () => {
+      selectedOpenRouterModel = openrouterModelSelect.value || DEFAULT_OPENROUTER_MODEL;
+    });
     favoriteBtn.addEventListener('click', toggleFavorite);
     copyBtn.addEventListener('click', copyToClipboard);
     clearHistoryBtn.addEventListener('click', clearHistory);
@@ -240,54 +249,119 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (tabName === 'history') renderHistory();
   }
 
-  function toggleApiSettings() {
-    const provider = apiProviderSelect.value;
-    openaiSettings.classList.toggle('hidden', provider !== 'openai');
-    anthropicSettings.classList.toggle('hidden', provider !== 'anthropic');
+  function isTextChatModel(model) {
+    const outputModalities = model?.architecture?.output_modalities;
+    if (Array.isArray(outputModalities) && outputModalities.length > 0) {
+      return outputModalities.includes('text');
+    }
+
+    const modality = model?.architecture?.modality || '';
+    return !modality || modality.includes('text');
+  }
+
+  function normalizeOpenRouterModels(models) {
+    const uniqueModels = new Map();
+
+    (models || []).forEach((model) => {
+      if (!model?.id || !isTextChatModel(model)) return;
+      uniqueModels.set(model.id, {
+        id: model.id,
+        name: model.name || model.id
+      });
+    });
+
+    if (!uniqueModels.has(DEFAULT_OPENROUTER_MODEL)) {
+      uniqueModels.set(DEFAULT_OPENROUTER_MODEL, { id: DEFAULT_OPENROUTER_MODEL, name: 'Auto Router' });
+    }
+
+    return [...uniqueModels.values()].sort((a, b) => {
+      if (a.id === DEFAULT_OPENROUTER_MODEL) return -1;
+      if (b.id === DEFAULT_OPENROUTER_MODEL) return 1;
+      return a.name.localeCompare(b.name);
+    });
+  }
+
+  function renderOpenRouterModels(query, selectedId) {
+    if (!openrouterModelSelect) return;
+
+    const normalizedQuery = (query || '').trim().toLowerCase();
+    const filteredModels = openRouterModels.filter((model) => {
+      if (!normalizedQuery) return true;
+      return model.id.toLowerCase().includes(normalizedQuery) || model.name.toLowerCase().includes(normalizedQuery);
+    });
+
+    const modelsToRender = [...filteredModels];
+    if (selectedId && !modelsToRender.some((model) => model.id === selectedId)) {
+      const selectedModel = openRouterModels.find((model) => model.id === selectedId);
+      modelsToRender.unshift(selectedModel || { id: selectedId, name: selectedId });
+    }
+
+    openrouterModelSelect.innerHTML = '';
+
+    if (modelsToRender.length === 0) {
+      const emptyOption = document.createElement('option');
+      emptyOption.value = selectedId || DEFAULT_OPENROUTER_MODEL;
+      emptyOption.textContent = 'No matching models';
+      openrouterModelSelect.appendChild(emptyOption);
+      return;
+    }
+
+    modelsToRender.forEach((model) => {
+      const option = document.createElement('option');
+      option.value = model.id;
+      option.textContent = model.name === model.id ? model.id : `${model.name} (${model.id})`;
+      openrouterModelSelect.appendChild(option);
+    });
+
+    openrouterModelSelect.value = selectedId && modelsToRender.some((model) => model.id === selectedId)
+      ? selectedId
+      : modelsToRender[0].id;
+    selectedOpenRouterModel = openrouterModelSelect.value;
+  }
+
+  async function loadOpenRouterModels(selectedId) {
+    selectedOpenRouterModel = selectedId || DEFAULT_OPENROUTER_MODEL;
+    renderOpenRouterModels(openrouterModelSearch?.value || '', selectedOpenRouterModel);
+
+    if (openrouterModelStatus) {
+      openrouterModelStatus.textContent = 'Loading OpenRouter models…';
+    }
+
+    try {
+      const response = await fetch('https://openrouter.ai/api/v1/models?output_modalities=text');
+      if (!response.ok) {
+        throw new Error('Could not load OpenRouter models.');
+      }
+
+      const payload = await response.json();
+      openRouterModels = normalizeOpenRouterModels(payload.data);
+      renderOpenRouterModels(openrouterModelSearch?.value || '', selectedOpenRouterModel);
+
+      if (openrouterModelStatus) {
+        openrouterModelStatus.textContent = `${openRouterModels.length} OpenRouter models available`;
+      }
+    } catch {
+      openRouterModels = [...FALLBACK_OPENROUTER_MODELS];
+      renderOpenRouterModels(openrouterModelSearch?.value || '', selectedOpenRouterModel);
+      if (openrouterModelStatus) {
+        openrouterModelStatus.textContent = 'Could not load the full catalog. Auto Router is still available.';
+      }
+    }
   }
 
   function loadSettings() {
     chrome.storage.sync.get([
-      'apiProvider',
-      'openaiApiKey',
-      'openaiModel',
-      'anthropicApiKey',
-      'anthropicModel',
+      'openrouterApiKey',
+      'openrouterModel',
       'summaryLength',
       'summaryType'
     ], (result) => {
-      if (result.apiProvider) {
-        apiProviderSelect.value = result.apiProvider;
-        toggleApiSettings();
+      if (result.openrouterApiKey && openrouterApiKeyInput) {
+        openrouterApiKeyInput.value = result.openrouterApiKey;
       }
 
-      if (result.openaiApiKey) {
-        document.getElementById('openai-api-key').value = result.openaiApiKey;
-      }
-
-      const openaiModel = migrateModel(
-        result.openaiModel,
-        OPENAI_MODELS,
-        LEGACY_OPENAI_MAP,
-        DEFAULT_OPENAI_MODEL
-      );
-      document.getElementById('openai-model').value = openaiModel;
-
-      if (result.anthropicApiKey) {
-        document.getElementById('anthropic-api-key').value = result.anthropicApiKey;
-      }
-
-      const anthropicModel = migrateModel(
-        result.anthropicModel,
-        ANTHROPIC_MODELS,
-        LEGACY_ANTHROPIC_MAP,
-        DEFAULT_ANTHROPIC_MODEL
-      );
-      document.getElementById('anthropic-model').value = anthropicModel;
-
-      if (openaiModel !== result.openaiModel || anthropicModel !== result.anthropicModel) {
-        chrome.storage.sync.set({ openaiModel, anthropicModel });
-      }
+      selectedOpenRouterModel = (result.openrouterModel || DEFAULT_OPENROUTER_MODEL).trim() || DEFAULT_OPENROUTER_MODEL;
+      loadOpenRouterModels(selectedOpenRouterModel);
 
       if (result.summaryLength) {
         document.getElementById('summary-length').value = result.summaryLength;
@@ -301,11 +375,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function saveSettings() {
     const settings = {
-      apiProvider: apiProviderSelect.value,
-      openaiApiKey: document.getElementById('openai-api-key').value,
-      openaiModel: document.getElementById('openai-model').value,
-      anthropicApiKey: document.getElementById('anthropic-api-key').value,
-      anthropicModel: document.getElementById('anthropic-model').value,
+      openrouterApiKey: (openrouterApiKeyInput?.value || '').trim(),
+      openrouterModel: (openrouterModelSelect?.value || selectedOpenRouterModel || DEFAULT_OPENROUTER_MODEL).trim(),
       summaryLength: document.getElementById('summary-length').value
     };
 
@@ -313,9 +384,18 @@ document.addEventListener('DOMContentLoaded', () => {
       settings.summaryType = summaryTypeToggle.value;
     }
 
+    if (settings.openrouterApiKey && !isOpenRouterApiKey(settings.openrouterApiKey)) {
+      settingsStatus.textContent = 'Use an OpenRouter key that starts with sk-or-';
+      settingsStatus.classList.add('error');
+      showToast('That key is not an OpenRouter key', 'error');
+      return;
+    }
+
     chrome.storage.sync.set(settings, () => {
+      chrome.storage.sync.remove(['apiProvider', 'openaiApiKey', 'openaiModel', 'anthropicApiKey', 'anthropicModel']);
       settingsStatus.textContent = 'Saved';
       settingsStatus.classList.add('success');
+      settingsStatus.classList.remove('error');
       showToast('Settings saved');
 
       if (hasApiKey(settings)) {
@@ -428,9 +508,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function summarizeCurrentPage() {
-    chrome.storage.sync.get(['apiProvider', 'openaiApiKey', 'anthropicApiKey'], (result) => {
+    chrome.storage.sync.get(['openrouterApiKey'], (result) => {
       if (!hasApiKey(result)) {
         showOnboarding();
+        return;
+      }
+
+      if (!isOpenRouterApiKey(result.openrouterApiKey)) {
+        showError('This does not look like an OpenRouter key. Paste a key that starts with sk-or- in Settings.');
         return;
       }
 

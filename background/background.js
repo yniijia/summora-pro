@@ -1,9 +1,18 @@
 // Background script for Summora Pro
-// Handles API calls to OpenAI and Anthropic
+// Handles API calls to OpenRouter
 
 importScripts('../utils/reading-time.js');
-const DEFAULT_OPENAI_MODEL = 'gpt-5.5';
-const DEFAULT_ANTHROPIC_MODEL = 'claude-sonnet-4-6';
+
+const EXTENSION_VERSION = '2.8.0';
+const DEFAULT_OPENROUTER_MODEL = 'openrouter/auto';
+const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
+const OPENROUTER_REFERER = 'https://github.com/yniijia/summora-pro';
+
+chrome.runtime.onMessage.addListener((request, _sender, sendResponse) => {
+  if (request?.action === 'ping') {
+    sendResponse({ ok: true, version: EXTENSION_VERSION, provider: 'openrouter' });
+  }
+});
 
 chrome.runtime.onConnect.addListener((port) => {
   if (port.name !== 'summarize-stream') return;
@@ -45,40 +54,33 @@ function createPortMessenger(port) {
 
 async function summarizeContent(data, messenger) {
   const settings = await chrome.storage.sync.get([
-    'apiProvider',
-    'openaiApiKey',
-    'openaiModel',
-    'anthropicApiKey',
-    'anthropicModel',
+    'openrouterApiKey',
+    'openrouterModel',
     'summaryLength',
     'summaryType'
   ]);
 
-  const provider = settings.apiProvider || 'anthropic';
   const summaryLength = settings.summaryLength || 'medium';
   const summaryType = settings.summaryType || 'full';
-  const apiKey = provider === 'openai' ? settings.openaiApiKey : settings.anthropicApiKey;
+  const apiKey = (settings.openrouterApiKey || '').trim();
+  const model = (settings.openrouterModel || DEFAULT_OPENROUTER_MODEL).trim() || DEFAULT_OPENROUTER_MODEL;
 
   if (!apiKey) {
-    throw new Error('API key not found. Please set it in Settings.');
+    throw new Error('OpenRouter API key not found. Please set it in Settings.');
+  }
+
+  if (!isOpenRouterApiKey(apiKey)) {
+    throw new Error('This does not look like an OpenRouter key. Paste a key that starts with sk-or- from https://openrouter.ai/keys.');
   }
 
   const { title, content, url, wordCount } = data;
   const articleWordCount = wordCount || ReadingTime.countWords(content);
-  const model = provider === 'openai'
-    ? (settings.openaiModel || DEFAULT_OPENAI_MODEL)
-    : (settings.anthropicModel || DEFAULT_ANTHROPIC_MODEL);
 
-  if (!messenger.post({ type: 'start', title, url, provider, summaryType, model })) {
+  if (!messenger.post({ type: 'start', title, url, provider: 'openrouter', summaryType, model })) {
     return;
   }
 
-  let summary;
-  if (provider === 'openai') {
-    summary = await summarizeWithOpenAI(title, content, apiKey, model, summaryLength, summaryType);
-  } else {
-    summary = await summarizeWithAnthropic(title, content, apiKey, model, summaryLength, summaryType);
-  }
+  const summary = await summarizeWithOpenRouter(title, content, apiKey, model, summaryLength, summaryType);
 
   if (!messenger.isConnected()) return;
 
@@ -89,7 +91,7 @@ async function summarizeContent(data, messenger) {
     title,
     url,
     summary,
-    provider,
+    provider: 'openrouter',
     summaryType,
     model,
     articleWordCount: timeMetrics.articleWordCount,
@@ -170,14 +172,60 @@ function buildPrompt(title, content, summaryLength, summaryType) {
   `;
 }
 
-async function summarizeWithOpenAI(title, content, apiKey, model, summaryLength, summaryType) {
+function extractOpenRouterText(data) {
+  const content = data?.choices?.[0]?.message?.content;
+
+  if (typeof content === 'string') {
+    return content.trim();
+  }
+
+  if (Array.isArray(content)) {
+    return content
+      .map((part) => {
+        if (typeof part === 'string') return part;
+        if (part && typeof part.text === 'string') return part.text;
+        return '';
+      })
+      .join('')
+      .trim();
+  }
+
+  return '';
+}
+
+function isOpenRouterApiKey(apiKey) {
+  return apiKey.startsWith('sk-or-');
+}
+
+function formatOpenRouterError(message) {
+  const text = message || 'Unknown OpenRouter error';
+
+  if (/platform\.openai\.com\/settings\/organization\/billing/i.test(text) || /no credits remaining/i.test(text)) {
+    return 'OpenRouter routed this request to OpenAI, and that OpenAI account has no credits remaining. Add OpenRouter credits at https://openrouter.ai/settings/credits, or disable the OpenAI BYOK key at https://openrouter.ai/settings/integrations if you do not want OpenRouter to bill OpenAI directly.';
+  }
+
+  return text;
+}
+
+async function readOpenRouterError(response) {
+  try {
+    const errorData = await response.json();
+    return formatOpenRouterError(errorData.error?.message || errorData.message || response.statusText);
+  } catch {
+    return response.statusText;
+  }
+}
+
+async function summarizeWithOpenRouter(title, content, apiKey, model, summaryLength, summaryType) {
   const promptTemplate = buildPrompt(title, content, summaryLength, summaryType);
 
-  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+  const response = await fetch(OPENROUTER_CHAT_URL, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'Authorization': `Bearer ${apiKey}`
+      'Authorization': `Bearer ${apiKey}`,
+      'HTTP-Referer': OPENROUTER_REFERER,
+      'X-OpenRouter-Title': 'Summora Pro'
     },
     body: JSON.stringify({
       model,
@@ -191,54 +239,21 @@ async function summarizeWithOpenAI(title, content, apiKey, model, summaryLength,
           content: promptTemplate
         }
       ],
-      max_completion_tokens: 1500
-    })
-  });
-
-  if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(`OpenAI API error: ${errorData.error?.message || response.statusText}`);
-  }
-
-  const data = await response.json();
-  const summary = data.choices?.[0]?.message?.content?.trim();
-
-  if (!summary) {
-    throw new Error('OpenAI returned an empty summary.');
-  }
-
-  return summary;
-}
-
-async function summarizeWithAnthropic(title, content, apiKey, model, summaryLength, summaryType) {
-  const promptTemplate = buildPrompt(title, content, summaryLength, summaryType);
-
-  const response = await fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-api-key': apiKey,
-      'anthropic-version': '2023-06-01',
-      'anthropic-dangerous-direct-browser-access': 'true'
-    },
-    body: JSON.stringify({
-      model,
       max_tokens: 1500,
-      temperature: 0.3,
-      messages: [{ role: 'user', content: promptTemplate }]
+      temperature: 0.3
     })
   });
 
   if (!response.ok) {
-    const errorData = await response.json();
-    throw new Error(`Anthropic API error: ${errorData.error?.message || response.statusText}`);
+    const message = await readOpenRouterError(response);
+    throw new Error(`OpenRouter API error: ${message}`);
   }
 
   const data = await response.json();
-  const summary = data.content?.[0]?.text?.trim();
+  const summary = extractOpenRouterText(data);
 
   if (!summary) {
-    throw new Error('Anthropic returned an empty summary.');
+    throw new Error('OpenRouter returned an empty summary.');
   }
 
   return summary;
