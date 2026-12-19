@@ -1,6 +1,6 @@
 # Summora Pro
 
-Chromium extension that summarizes the current article with OpenRouter. Works in Chrome, Edge, Brave, Arc, and similar browsers.
+Chromium extension that summarizes the current article with OpenRouter. Works in Chrome, Edge, Brave, and similar browsers.
 
 Current version: `2.8.0`
 
@@ -16,14 +16,14 @@ Current version: `2.8.0`
 
 ## Requirements
 
-- A Chromium browser with Manifest V3 extension support, such as Chrome, Edge, Brave, Arc, or similar. The extension uses the `chrome.*` APIs.
+- A Chromium browser with Manifest V3 extension support, such as Chrome, Edge, Brave, Opera, Vivaldi, or similar. The extension uses the `chrome.*` APIs.
 - An [OpenRouter API key](https://openrouter.ai/keys)
 - Credits on the [OpenRouter account](https://openrouter.ai/settings/credits)
 
 ## Install
 
 1. Clone or download this repository.
-2. Open the extensions page in your Chromium browser. In Chrome, go to `chrome://extensions/`. Edge, Brave, Arc, and similar browsers have their own extensions page.
+2. Open the extensions page in your Chromium browser. In Chrome, go to `chrome://extensions/`. Edge, Brave, and similar browsers have their own extensions page.
 3. Enable **Developer mode**.
 4. Click **Load unpacked**.
 5. Select the repository folder.
