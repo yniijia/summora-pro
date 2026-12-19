@@ -200,7 +200,7 @@ function isOpenRouterApiKey(apiKey) {
 function formatOpenRouterError(message) {
   const text = message || 'Unknown OpenRouter error';
 
-  if (/platform\.openai\.com\/settings\/organization\/billing/i.test(text) || /no credits remaining/i.test(text)) {
+  if (/platform\.openai\.com\/settings\/organization\/billing/i.test(text)) {
     return 'OpenRouter routed this request to OpenAI, and that OpenAI account has no credits remaining. Add OpenRouter credits at https://openrouter.ai/settings/credits, or disable the OpenAI BYOK key at https://openrouter.ai/settings/integrations if you do not want OpenRouter to bill OpenAI directly.';
   }
 

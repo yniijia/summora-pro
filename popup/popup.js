@@ -29,6 +29,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const settingsTab = document.getElementById('settings-tab');
   const toast = document.getElementById('toast');
   const onboardingCard = document.getElementById('onboarding-card');
+  const onboardingSubtitle = document.getElementById('onboarding-subtitle');
+  const onboardingFootnote = document.getElementById('onboarding-footnote');
   const onboardingCta = document.getElementById('onboarding-cta');
   const loadingContainer = document.querySelector('.loading-container');
   const summaryContainer = document.querySelector('.summary-container');
@@ -81,13 +83,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     ensureOpenRouterWorker().then((isCurrentWorker) => {
       if (!isCurrentWorker) {
-        showError('Reload Summora Pro in chrome://extensions so the OpenRouter update can take effect.');
+        showError('Reload Summora Pro on the extensions page of your Chromium browser so the OpenRouter update can take effect. In Chrome, that page is chrome://extensions.');
         return;
       }
 
-      chrome.storage.sync.get(['openrouterApiKey'], (result) => {
+      chrome.storage.sync.get(['openrouterApiKey', 'openaiApiKey', 'anthropicApiKey'], (result) => {
         if (!hasApiKey(result)) {
-          showOnboarding();
+          showOnboarding(result);
           return;
         }
         hideOnboarding();
@@ -122,7 +124,24 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  function showOnboarding() {
+  function showOnboarding(settings = {}) {
+    const upgradingFromLegacyProvider = Boolean(
+      (settings.openaiApiKey && settings.openaiApiKey.trim()) ||
+      (settings.anthropicApiKey && settings.anthropicApiKey.trim())
+    );
+
+    if (onboardingSubtitle) {
+      onboardingSubtitle.textContent = upgradingFromLegacyProvider
+        ? 'This version uses OpenRouter. Your previous OpenAI or Anthropic key is no longer used.'
+        : 'Summarize any article in seconds with OpenRouter. Your key stays on your device.';
+    }
+
+    if (onboardingFootnote) {
+      onboardingFootnote.textContent = upgradingFromLegacyProvider
+        ? 'Reload the extension if you just updated, then add an OpenRouter key'
+        : 'Takes about 30 seconds to set up';
+    }
+
     onboardingCard?.classList.remove('hidden');
     loadingContainer.classList.add('hidden');
     summaryContainer.classList.add('hidden');
@@ -508,9 +527,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function summarizeCurrentPage() {
-    chrome.storage.sync.get(['openrouterApiKey'], (result) => {
+    chrome.storage.sync.get(['openrouterApiKey', 'openaiApiKey', 'anthropicApiKey'], (result) => {
       if (!hasApiKey(result)) {
-        showOnboarding();
+        showOnboarding(result);
         return;
       }
 

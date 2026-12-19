@@ -1,84 +1,90 @@
-# Summora Pro ✨
+# Summora Pro
 
-![Summora Pro Logo](assets/icons/icon128.png)
+Chromium extension that summarizes the current article with OpenRouter. Works in Chrome, Edge, Brave, Arc, and similar browsers.
 
-Version 2.8.0
+Current version: `2.8.0`
 
-📋 Overview
+## Features
 
-Summora Pro is a powerful Chrome extension that automatically summarizes web articles using AI. With OpenRouter, Summora Pro helps you save time by providing concise, well-formatted summaries of any article on the web.
+- Summarize the active tab from the extension popup
+- Choose any text model from the live OpenRouter catalog, including Auto Router
+- Switch between a full summary and key takeaways
+- Set short, medium, or long output
+- Estimate time saved from article and summary word counts
+- Keep favorites and a local history of recent summaries
+- Store the API key in the browser, not on a Summora server
 
-✨ Features
+## Requirements
 
-- AI-powered summaries with one click
-- OpenRouter access to the live model catalog, including Auto Router
-- Time saved estimate based on article vs summary word count (200 words per minute)
-- Favorites system for summaries you want to keep
-- History of recently summarized articles
-- Smart onboarding to connect OpenRouter in about 30 seconds
-- Premium 2026 UI with liquid-glass design, dark mode, and SaaS-grade contrast in Summora blue
-- Customizable summary length and output type
-- Clean summary output with styled section titles, never raw markdown headers
+- A Chromium browser with Manifest V3 extension support, such as Chrome, Edge, Brave, Arc, or similar. The extension uses the `chrome.*` APIs.
+- An [OpenRouter API key](https://openrouter.ai/keys)
+- Credits on the [OpenRouter account](https://openrouter.ai/settings/credits)
 
-🚀 Installation
+## Install
 
-Manual Installation (Developer Mode)
+1. Clone or download this repository.
+2. Open the extensions page in your Chromium browser. In Chrome, go to `chrome://extensions/`. Edge, Brave, Arc, and similar browsers have their own extensions page.
+3. Enable **Developer mode**.
+4. Click **Load unpacked**.
+5. Select the repository folder.
 
-1. Download or clone this repository to your local machine
-2. Open Chrome and navigate to `chrome://extensions/`
-3. Enable "Developer mode" using the toggle in the top-right corner
-4. Click "Load unpacked" and select the folder containing the extension files
-5. The extension should now be installed and visible in your browser toolbar
+## Setup
 
-⚙️ Setup
+1. Open the Summora Pro popup.
+2. Go to **Settings**.
+3. Paste an OpenRouter key that starts with `sk-or-`.
+4. Search and select a model.
+5. Choose summary length and output type.
+6. Click **Save Settings**.
 
-Before using Summora Pro, you'll need to set up your OpenRouter API key:
+## Upgrade from 2.7.2 or earlier
 
-1. Click on the Summora Pro icon in your browser toolbar
-2. Go to the Settings tab
-3. Enter your OpenRouter API key from [OpenRouter Keys](https://openrouter.ai/keys)
-4. Search and select any OpenRouter model
-5. Choose your preferred summary length
-6. Click Save Settings
+1. Pull the latest files.
+2. Open the extensions page in your Chromium browser. In Chrome, go to `chrome://extensions/`.
+3. Click **Reload** on Summora Pro.
+4. Add an OpenRouter key in Settings and save.
 
-📝 Usage
+Version 2.8.0 uses OpenRouter only. Existing OpenAI and Anthropic keys are ignored.
 
-1. Navigate to any article or blog post you want to summarize
-2. Click the Summora Pro icon in your browser toolbar to open the popup
-3. The summary generates automatically and appears when ready
-4. Read the summary, which will include:
-   - The article title
-   - A well-formatted summary with styled section titles and bullet points
-   - An honest time saved estimate with article and summary read times
-5. Optionally, add the summary to your favorites by clicking the heart icon
-6. Access your favorite summaries or history at any time through the respective tabs
+## Usage
 
-🔒 Privacy & Data Usage
+1. Open an article.
+2. Click the Summora Pro icon.
+3. Read the summary in the popup.
+4. Copy the summary, save it to favorites, or switch between full summary and takeaways.
 
-- Summora Pro only processes the content of the current webpage when you explicitly click to summarize it
-- Your API key is stored locally in your browser and is never sent to our servers
-- Summaries are generated using your own OpenRouter account
-- History and favorites are stored locally in your browser
+Favorites and history are available from the popup tabs.
 
-🔧 Troubleshooting
+## Privacy
 
-If you encounter any issues:
+- The extension reads the current page only when you open it to summarize that page.
+- The API key stays in the browser's extension storage.
+- Article text is sent to OpenRouter, then to the model selected for that request.
+- Favorites and history stay in the browser.
 
-- Make sure your OpenRouter API key is entered correctly in the settings
-- Check that you have sufficient credits on your OpenRouter account
-- Try refreshing the page before summarizing
-- For pages with complex layouts, the content extraction might not be perfect
+## Troubleshooting
 
-📄 License
+- After updating files, reload the extension on the extensions page of your Chromium browser. In Chrome, that page is `chrome://extensions/`.
+- Confirm the saved key starts with `sk-or-`.
+- Confirm the OpenRouter account has credits.
+- If a billing error mentions OpenAI, check whether an OpenAI key is saved in [OpenRouter integrations](https://openrouter.ai/settings/integrations).
+- Refresh the page and try again if content extraction fails.
+- Some internal pages such as `chrome://`, `edge://`, and `brave://` cannot be summarized.
 
-This project is licensed under the MIT License - see the LICENSE file for details.
+## Project layout
 
-👏 Credits
+```text
+background/background.js   OpenRouter requests
+content/content.js         Page text extraction
+popup/                     Popup UI
+utils/reading-time.js      Time saved estimates
+manifest.json              Extension manifest
+```
 
-Developed by Tony Fiston (2026)
+## License
 
-Icons and design elements created with care for a premium experience.
+MIT. See [LICENSE](LICENSE).
 
----
+## Issues
 
-For support or feedback, please [create an issue](https://github.com/yniijia/summora-pro/issues) on the GitHub repository.
+Report bugs and requests on [GitHub Issues](https://github.com/yniijia/summora-pro/issues).
