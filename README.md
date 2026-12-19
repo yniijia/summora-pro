@@ -75,7 +75,7 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 
 👏 Credits
 
-Developed by Tony Fiston (2025)
+Developed by Tony Fiston (2026)
 
 Icons and design elements created with care for a premium experience.
 
